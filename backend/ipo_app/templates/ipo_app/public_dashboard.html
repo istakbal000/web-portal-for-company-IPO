@@ -1,0 +1,302 @@
+{% extends 'ipo_app/base.html' %}
+
+{% block title %}Dashboard - IPO Portal{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="dashboard-header text-center mb-5">
+            <h1>Welcome, {{ user.first_name }}!</h1>
+            <p class="lead">Your IPO Portal Dashboard</p>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-5 fade-in" id="statsContainer">
+    <!-- Stats will be loaded here via AJAX -->
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-table me-2"></i>Your Watchlist</h2>
+            <div>
+                <button class="btn btn-outline-primary me-2" id="sortBtn">
+                    <i class="bi bi-sort-down"></i> Sort
+                </button>
+                <button class="btn btn-outline-primary" id="filterBtn">
+                    <i class="bi bi-funnel"></i> Filter
+                </button>
+            </div>
+        </div>
+        
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-primary">
+                            <tr>
+                                <th>Company</th>
+                                <th>Status</th>
+                                <th>Price Band</th>
+                                <th>Open Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ipoTableBody">
+                            {% for ipo in ipos %}
+                            <tr>
+                                <td>{{ ipo.company_name }}</td>
+                                <td><span class="badge status-{{ ipo.status }}">{{ ipo.status|title }}</span></td>
+                                <td>{{ ipo.price_band }}</td>
+                                <td>{{ ipo.open_date }}</td>
+                                <td>
+                                    <a href="{% url 'ipo_detail' ipo.pk %}" class="btn btn-sm btn-primary" title="View Details">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5">No IPOs available.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Modal -->
+<div class="modal fade" id="filterModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Filter IPOs</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="filterForm">
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" id="statusFilter">
+                            <option value="">All Statuses</option>
+                            <option value="upcoming">Upcoming</option>
+                            <option value="ongoing">Ongoing</option>
+                            <option value="listed">Listed</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Search by Company</label>
+                        <input type="text" class="form-control" id="searchFilter" placeholder="Enter company name">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="applyFilter">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sort Modal -->
+<div class="modal fade" id="sortModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Sort IPOs</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="list-group">
+                    <button type="button" class="list-group-item list-group-item-action" data-sort="open_date">
+                        <i class="bi bi-calendar me-2"></i> Open Date
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action" data-sort="close_date">
+                        <i class="bi bi-calendar-x me-2"></i> Close Date
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action" data-sort="listing_date">
+                        <i class="bi bi-calendar-check me-2"></i> Listing Date
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action" data-sort="-open_date">
+                        <i class="bi bi-calendar me-2"></i> Open Date (Descending)
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action" data-sort="-close_date">
+                        <i class="bi bi-calendar-x me-2"></i> Close Date (Descending)
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action" data-sort="-listing_date">
+                        <i class="bi bi-calendar-check me-2"></i> Listing Date (Descending)
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading spinner -->
+<div class="text-center my-5" id="loadingSpinner" style="display: none;">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+</div>
+
+<!-- No results message -->
+<div class="text-center my-5" id="noResults" style="display: none;">
+    <div class="mb-4">
+        <i class="bi bi-search" style="font-size: 3rem; color: #6c757d;"></i>
+    </div>
+    <h4>No IPOs found</h4>
+    <p class="text-muted">Try adjusting your filters or check back later</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Load IPOs and stats on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadStats();
+        loadIpos();
+        
+        // Filter button event
+        document.getElementById('filterBtn').addEventListener('click', function() {
+            var filterModal = new bootstrap.Modal(document.getElementById('filterModal'));
+            filterModal.show();
+        });
+        
+        // Apply filter event
+        document.getElementById('applyFilter').addEventListener('click', function() {
+            loadIpos();
+            var filterModal = bootstrap.Modal.getInstance(document.getElementById('filterModal'));
+            filterModal.hide();
+        });
+        
+        // Sort button event
+        document.getElementById('sortBtn').addEventListener('click', function() {
+            var sortModal = new bootstrap.Modal(document.getElementById('sortModal'));
+            sortModal.show();
+        });
+        
+        // Add event listeners to sort options
+        document.querySelectorAll('[data-sort]').forEach(function(element) {
+            element.addEventListener('click', function() {
+                const sortBy = this.getAttribute('data-sort');
+                loadIpos(sortBy);
+                var sortModal = bootstrap.Modal.getInstance(document.getElementById('sortModal'));
+                sortModal.hide();
+            });
+        });
+    });
+    
+    // Load statistics
+    function loadStats() {
+        fetch('/api/stats/')
+            .then(response => response.json())
+            .then(data => {
+                const statsContainer = document.getElementById('statsContainer');
+                statsContainer.innerHTML = `
+                    <div class="col-md-3 mb-4">
+                        <div class="card text-center stats-card fade-in">
+                            <div class="card-body">
+                                <i class="bi bi-collection-play fs-1 mb-3 text-primary"></i>
+                                <h5 class="card-title">${data.total_ipos}</h5>
+                                <p class="card-text">Total IPOs</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-4">
+                        <div class="card text-center stats-card fade-in">
+                            <div class="card-body">
+                                <i class="bi bi-clock-history fs-1 mb-3 text-warning"></i>
+                                <h5 class="card-title">${data.upcoming_count}</h5>
+                                <p class="card-text">Upcoming</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-4">
+                        <div class="card text-center stats-card fade-in">
+                            <div class="card-body">
+                                <i class="bi bi-arrow-repeat fs-1 mb-3 text-success"></i>
+                                <h5 class="card-title">${data.ongoing_count}</h5>
+                                <p class="card-text">Ongoing</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-4">
+                        <div class="card text-center stats-card fade-in">
+                            <div class="card-body">
+                                <i class="bi bi-check-circle fs-1 mb-3 text-info"></i>
+                                <h5 class="card-title">${data.listed_count}</h5>
+                                <p class="card-text">Listed</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+    }
+    
+    // Load IPOs
+    function loadIpos(sortBy = '') {
+        // Show loading spinner
+        document.getElementById('loadingSpinner').style.display = 'block';
+        document.getElementById('ipoTableBody').innerHTML = '';
+        document.getElementById('noResults').style.display = 'none';
+        
+        // Get filter values
+        const statusFilter = document.getElementById('statusFilter').value;
+        const searchFilter = document.getElementById('searchFilter').value;
+        
+        // Build query string
+        let queryParams = [];
+        if (statusFilter) queryParams.push(`status=${statusFilter}`);
+        if (searchFilter) queryParams.push(`search=${searchFilter}`);
+        if (sortBy) queryParams.push(`ordering=${sortBy}`);
+        
+        let queryString = queryParams.length > 0 ? '?' + queryParams.join('&') : '';
+        
+        fetch(`/api/ipo/${queryString}`)
+            .then(response => response.json())
+            .then(data => {
+                // Hide loading spinner
+                document.getElementById('loadingSpinner').style.display = 'none';
+                
+                const tableBody = document.getElementById('ipoTableBody');
+                
+                if (data.length === 0) {
+                    document.getElementById('noResults').style.display = 'block';
+                    return;
+                }
+                
+                document.getElementById('noResults').style.display = 'none';
+                
+                // Generate IPO table rows
+                let html = '';
+                data.forEach((ipo, index) => {
+                    html += `
+                        <tr>
+                            <td>${ipo.company_name}</td>
+                            <td><span class="badge status-${ipo.status}">${ipo.status.charAt(0).toUpperCase() + ipo.status.slice(1)}</span></td>
+                            <td>${ipo.price_band}</td>
+                            <td>${ipo.open_date}</td>
+                            <td>
+                                <a href="/ipo/${ipo.id}/" class="btn btn-sm btn-outline-primary btn-action" title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                tableBody.innerHTML = html;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('loadingSpinner').style.display = 'none';
+                document.getElementById('noResults').style.display = 'block';
+            });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,543 @@
+{% extends 'ipo_app/base.html' %}
+
+{% block title %}Admin Dashboard - IPO Portal{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="dashboard-header text-center mb-5">
+            <h1>Admin Dashboard</h1>
+            <p class="lead">Manage IPOs, logos, and other content</p>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-5 fade-in" id="statsContainer">
+    <!-- Stats will be loaded here via AJAX -->
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-table me-2"></i>IPO Management</h2>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#ipoModal" onclick="openIpoModal()">
+                <i class="bi bi-plus-circle me-2"></i> Add New IPO
+            </button>
+        </div>
+        
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-primary">
+                            <tr>
+                                <th>Company</th>
+                                <th>Status</th>
+                                <th>Open Date</th>
+                                <th>Close Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ipoTableBody">
+                            <!-- IPO data will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- IPO Modal -->
+<div class="modal fade" id="ipoModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="ipoModalLabel">Add New IPO</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="ipoForm" enctype="multipart/form-data">
+                    <input type="hidden" id="ipoId">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="companyName" class="form-label">Company Name *</label>
+                                <input type="text" class="form-control" id="companyName" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="status" class="form-label">Status *</label>
+                                <select class="form-select" id="status" required>
+                                    <option value="upcoming">Upcoming</option>
+                                    <option value="ongoing">Ongoing</option>
+                                    <option value="listed">Listed</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="priceBand" class="form-label">Price Band</label>
+                                <input type="text" class="form-control" id="priceBand">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="issueSize" class="form-label">Issue Size</label>
+                                <input type="text" class="form-control" id="issueSize">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="issueType" class="form-label">Issue Type</label>
+                                <input type="text" class="form-control" id="issueType">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="ipoPrice" class="form-label">IPO Price</label>
+                                <input type="number" step="0.01" class="form-control" id="ipoPrice">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="openDate" class="form-label">Open Date *</label>
+                                <input type="date" class="form-control" id="openDate" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="closeDate" class="form-label">Close Date *</label>
+                                <input type="date" class="form-control" id="closeDate" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="listingDate" class="form-label">Listing Date</label>
+                                <input type="date" class="form-control" id="listingDate">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="listingPrice" class="form-label">Listing Price</label>
+                                <input type="number" step="0.01" class="form-control" id="listingPrice">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="currentMarketPrice" class="form-label">Current Market Price</label>
+                                <input type="number" step="0.01" class="form-control" id="currentMarketPrice">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="logo" class="form-label">Company Logo</label>
+                                <input type="file" class="form-control" id="logo" accept="image/*">
+                                <div id="logoPreview" class="mt-2"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="rhpPdf" class="form-label">RHP PDF</label>
+                                <input type="file" class="form-control" id="rhpPdf" accept=".pdf">
+                            </div>
+                            <div class="mb-3">
+                                <label for="drhpPdf" class="form-label">DRHP PDF</label>
+                                <input type="file" class="form-control" id="drhpPdf" accept=".pdf">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="saveIpoBtn">Save IPO</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete this IPO? This action cannot be undone.</p>
+                <input type="hidden" id="deleteIpoId">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading spinner -->
+<div class="text-center my-5" id="loadingSpinner" style="display: none;">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                // Does this cookie string begin with the name we want?
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    const csrftoken = getCookie('csrftoken');
+    
+    // Load data on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadStats();
+        loadIpos();
+        
+        // Set up form submission
+        document.getElementById('saveIpoBtn').addEventListener('click', saveIpo);
+        document.getElementById('confirmDeleteBtn').addEventListener('click', deleteIpo);
+    });
+    
+    // Load statistics
+    function loadStats() {
+        fetch('/api/stats/')
+            .then(response => response.json())
+            .then(data => {
+                const statsContainer = document.getElementById('statsContainer');
+                statsContainer.innerHTML = `
+                    <div class="col-md-3 mb-4">
+                        <div class="card text-center stats-card fade-in">
+                            <div class="card-body">
+                                <i class="bi bi-collection-play fs-1 mb-3 text-primary"></i>
+                                <h5 class="card-title">${data.total_ipos}</h5>
+                                <p class="card-text">Total IPOs</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-4">
+                        <div class="card text-center stats-card fade-in">
+                            <div class="card-body">
+                                <i class="bi bi-clock-history fs-1 mb-3 text-warning"></i>
+                                <h5 class="card-title">${data.upcoming_count}</h5>
+                                <p class="card-text">Upcoming</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-4">
+                        <div class="card text-center stats-card fade-in">
+                            <div class="card-body">
+                                <i class="bi bi-arrow-repeat fs-1 mb-3 text-success"></i>
+                                <h5 class="card-title">${data.ongoing_count}</h5>
+                                <p class="card-text">Ongoing</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-4">
+                        <div class="card text-center stats-card fade-in">
+                            <div class="card-body">
+                                <i class="bi bi-check-circle fs-1 mb-3 text-info"></i>
+                                <h5 class="card-title">${data.listed_count}</h5>
+                                <p class="card-text">Listed</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            })
+            .catch(error => console.error('Error loading stats:', error));
+    }
+    
+    // Load IPOs
+    function loadIpos() {
+        document.getElementById('loadingSpinner').style.display = 'block';
+        
+        fetch('/api/ipo/')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('loadingSpinner').style.display = 'none';
+                const tableBody = document.getElementById('ipoTableBody');
+                tableBody.innerHTML = '';
+                
+                data.forEach((ipo, index) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${ipo.company_name}</td>
+                        <td><span class="badge status-${ipo.status}">${ipo.status.charAt(0).toUpperCase() + ipo.status.slice(1)}</span></td>
+                        <td>${ipo.open_date}</td>
+                        <td>${ipo.close_date}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary btn-action" onclick="editIpo(${ipo.id})" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger btn-action" onclick="confirmDelete(${ipo.id})" title="Delete">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            })
+            .catch(error => {
+                document.getElementById('loadingSpinner').style.display = 'none';
+                console.error('Error loading IPOs:', error);
+            });
+    }
+    
+    // Open IPO modal for new IPO
+    function openIpoModal() {
+        document.getElementById('ipoModalLabel').textContent = 'Add New IPO';
+        document.getElementById('ipoForm').reset();
+        document.getElementById('ipoId').value = '';
+        document.getElementById('logoPreview').innerHTML = '';
+    }
+    
+    // Edit IPO
+    function editIpo(id) {
+        fetch(`/api/ipo/${id}/`)
+            .then(response => response.json())
+            .then(ipo => {
+                document.getElementById('ipoModalLabel').textContent = 'Edit IPO';
+                document.getElementById('ipoId').value = ipo.id;
+                document.getElementById('companyName').value = ipo.company_name;
+                document.getElementById('status').value = ipo.status;
+                document.getElementById('priceBand').value = ipo.price_band || '';
+                document.getElementById('issueSize').value = ipo.issue_size || '';
+                document.getElementById('issueType').value = ipo.issue_type || '';
+                document.getElementById('ipoPrice').value = ipo.ipo_price || '';
+                document.getElementById('openDate').value = ipo.open_date;
+                document.getElementById('closeDate').value = ipo.close_date;
+                document.getElementById('listingDate').value = ipo.listing_date || '';
+                document.getElementById('listingPrice').value = ipo.listing_price || '';
+                document.getElementById('currentMarketPrice').value = ipo.current_market_price || '';
+                
+                // Show logo preview if exists
+                if (ipo.logo) {
+                    document.getElementById('logoPreview').innerHTML = `
+                        <img src="${ipo.logo}" alt="Logo" class="img-thumbnail" style="max-height: 100px;">
+                    `;
+                } else {
+                    document.getElementById('logoPreview').innerHTML = '';
+                }
+                
+                // Show modal
+                var ipoModal = new bootstrap.Modal(document.getElementById('ipoModal'));
+                ipoModal.show();
+            })
+            .catch(error => console.error('Error loading IPO:', error));
+    }
+    
+    // Save IPO
+    function saveIpo() {
+        const id = document.getElementById('ipoId').value;
+        const formData = new FormData();
+        
+        // Add form data
+        formData.append('company_name', document.getElementById('companyName').value);
+        formData.append('status', document.getElementById('status').value);
+        formData.append('price_band', document.getElementById('priceBand').value);
+        formData.append('issue_size', document.getElementById('issueSize').value);
+        formData.append('issue_type', document.getElementById('issueType').value);
+        formData.append('open_date', document.getElementById('openDate').value);
+        formData.append('close_date', document.getElementById('closeDate').value);
+        
+        const listingDate = document.getElementById('listingDate').value;
+        if (listingDate) {
+            formData.append('listing_date', listingDate);
+        }
+        
+        const ipoPrice = document.getElementById('ipoPrice').value;
+        if (ipoPrice) {
+            formData.append('ipo_price', ipoPrice);
+        }
+        
+        const listingPrice = document.getElementById('listingPrice').value;
+        if (listingPrice) {
+            formData.append('listing_price', listingPrice);
+        }
+        
+        const currentMarketPrice = document.getElementById('currentMarketPrice').value;
+        if (currentMarketPrice) {
+            formData.append('current_market_price', currentMarketPrice);
+        }
+        
+        const logoFile = document.getElementById('logo').files[0];
+        if (logoFile) {
+            formData.append('logo', logoFile);
+        }
+        
+        const rhpPdf = document.getElementById('rhpPdf').files[0];
+        if (rhpPdf) {
+            formData.append('rhp_pdf', rhpPdf);
+        }
+        
+        const drhpPdf = document.getElementById('drhpPdf').files[0];
+        if (drhpPdf) {
+            formData.append('drhp_pdf', drhpPdf);
+        }
+        
+        // Determine if this is an update or create
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `/api/ipo/${id}/` : '/api/ipo/';
+        
+        // For PUT requests, we need to include all fields
+        if (id) {
+            // Get existing IPO data first
+            fetch(`/api/ipo/${id}/`)
+                .then(response => response.json())
+                .then(existingIpo => {
+                    // Add any missing fields
+                    for (const key in existingIpo) {
+                        if (!formData.has(key) && key !== 'id' && key !== 'logo' && key !== 'rhp_pdf' && key !== 'drhp_pdf') {
+                            formData.append(key, existingIpo[key] || '');
+                        }
+                    }
+                    sendIpoData(url, method, formData, id);
+                });
+        } else {
+            sendIpoData(url, method, formData, id);
+        }
+    }
+    
+    // Send IPO data to server
+    function sendIpoData(url, method, formData, id) {
+        const headers = {
+            'X-CSRFToken': csrftoken
+        };
+        
+        if (method === 'PUT') {
+            // For PUT requests, we need to send JSON data
+            const jsonData = {};
+            for (const [key, value] of formData.entries()) {
+                jsonData[key] = value;
+            }
+            
+            fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken
+                },
+                body: JSON.stringify(jsonData)
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                } else {
+                    throw new Error('Failed to save IPO');
+                }
+            })
+            .then(data => {
+                // Hide modal and reload data
+                var ipoModal = bootstrap.Modal.getInstance(document.getElementById('ipoModal'));
+                ipoModal.hide();
+                loadIpos();
+                loadStats();
+                alert('IPO saved successfully!');
+            })
+            .catch(error => {
+                console.error('Error saving IPO:', error);
+                alert('Error saving IPO: ' + error.message);
+            });
+        } else {
+            // For POST requests, we can send FormData directly
+            fetch(url, {
+                method: method,
+                headers: {
+                    'X-CSRFToken': csrftoken
+                },
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                } else {
+                    throw new Error('Failed to save IPO');
+                }
+            })
+            .then(data => {
+                // Hide modal and reload data
+                var ipoModal = bootstrap.Modal.getInstance(document.getElementById('ipoModal'));
+                ipoModal.hide();
+                loadIpos();
+                loadStats();
+                alert('IPO saved successfully!');
+            })
+            .catch(error => {
+                console.error('Error saving IPO:', error);
+                alert('Error saving IPO: ' + error.message);
+            });
+        }
+    }
+    
+    // Confirm delete
+    function confirmDelete(id) {
+        document.getElementById('deleteIpoId').value = id;
+        var deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        deleteModal.show();
+    }
+    
+    // Delete IPO
+    function deleteIpo() {
+        const id = document.getElementById('deleteIpoId').value;
+        
+        fetch(`/api/ipo/${id}/`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRFToken': csrftoken
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                // Hide modal and reload data
+                var deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
+                deleteModal.hide();
+                loadIpos();
+                loadStats();
+                alert('IPO deleted successfully!');
+            } else {
+                throw new Error('Failed to delete IPO');
+            }
+        })
+        .catch(error => {
+            console.error('Error deleting IPO:', error);
+            alert('Error deleting IPO: ' + error.message);
+        });
+    }
+</script>
+{% endblock %}
